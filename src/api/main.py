@@ -4,9 +4,10 @@ import json
 import sys
 import logging
 import time
-
+import os
+import secrets
 import joblib
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -265,10 +266,34 @@ def predict(request: NewsRequest):
 # ============================================================
 # PROMETHEUS METRICS ENDPOINT
 # ============================================================
+@app.get("/metrics")
+def metrics(authorization: str | None = Header(default=None)):
+    metrics_token = os.getenv("METRICS_TOKEN")
 
-@app.get("/metrics", include_in_schema=False)
-def metrics():
+    if not metrics_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Metrics authentication is not configured."
+        )
+
+    expected_token = f"Bearer {metrics_token}"
+
+    # if not authorization or not secrets.compare_digest(
+    #     authorization, expected_token
+    # ):
+    #     raise HTTPException(
+    #         status_code=401,
+    #         detail="Unauthorized"
+    #     )
+    if not authorization or not secrets.compare_digest(
+        authorization, expected_token
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized",
+            headers={"WWW-Authenticate": "Bearer"}
+    )
     return Response(
-        content=generate_latest(),
-        media_type=CONTENT_TYPE_LATEST,
+        generate_latest(),
+        media_type=CONTENT_TYPE_LATEST
     )
