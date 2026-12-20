@@ -7,5 +7,5 @@
     "recall_macro": 0.7358579927945001,
     "f1_macro": 0.7500474543025478,
     "f1_weighted": 0.7817357328748791,
-    "evaluation_time_seconds": 60.89060997962952
+    "evaluation_time_seconds": 75.91680669784546
 }

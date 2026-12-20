@@ -144,6 +144,14 @@ def main():
         print(f"Total samples: {report['total_samples']:,}")
         print(f"Overall status: {'PASS' if all_passed else 'FAIL'}")
         print(f"Report: {report_path}")
+        if not all_passed:
+            raise RuntimeError("Data quality verification failed.")
+
+        marker_path = REPORT_DIR / ".verify.done"
+        marker_path.write_text(
+            "Data quality verification passed.\n",
+            encoding="utf-8"
+        )
 
     finally:
         conn.close()

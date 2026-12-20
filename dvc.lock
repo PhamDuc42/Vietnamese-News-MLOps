@@ -1,0 +1,123 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/data/prepare_full_dataset.py
+    deps:
+    - path: src/data/prepare_full_dataset.py
+      hash: md5
+      md5: 2ed572e5a44e7f630a7d6327e2e54f0d
+      size: 3797
+    outs:
+    - path: data/full_scale/test.parquet
+      hash: md5
+      md5: 2dd5e2b2e9a7bb02c0fc3d1471eb4cf6
+      size: 67002320
+    - path: data/full_scale/train.parquet
+      hash: md5
+      md5: 5d21ac2fe50dcd007a6b86f6c3fcb0b2
+      size: 312578507
+    - path: data/full_scale/validation.parquet
+      hash: md5
+      md5: c19deba3df6c7a52e6a75a81c684f439
+      size: 67019820
+  deduplicate:
+    cmd: python src/data/deduplicate_full_dataset.py
+    deps:
+    - path: data/full_scale/test.parquet
+      hash: md5
+      md5: 2dd5e2b2e9a7bb02c0fc3d1471eb4cf6
+      size: 67002320
+    - path: data/full_scale/train.parquet
+      hash: md5
+      md5: 5d21ac2fe50dcd007a6b86f6c3fcb0b2
+      size: 312578507
+    - path: data/full_scale/validation.parquet
+      hash: md5
+      md5: c19deba3df6c7a52e6a75a81c684f439
+      size: 67019820
+    - path: src/data/deduplicate_full_dataset.py
+      hash: md5
+      md5: 857e37e7c6ff940e759e13de577fbb42
+      size: 6610
+    outs:
+    - path: data/full_scale_clean/test.parquet
+      hash: md5
+      md5: 4b73d5a02f13b29847ac58e23a2ee586
+      size: 67535044
+    - path: data/full_scale_clean/train.parquet
+      hash: md5
+      md5: 449fdc84f7f0a7c09372b71e5bef924a
+      size: 316060692
+    - path: data/full_scale_clean/validation.parquet
+      hash: md5
+      md5: 4ca886daa3f3c5bcdfd6b51d9b9253d0
+      size: 67589336
+  train:
+    cmd: python src/models/train_full_scale.py
+    deps:
+    - path: configs/models/full_scale_config.json
+      hash: md5
+      md5: dabb52282c6671eccb893d17d0e49690
+      size: 1324
+    - path: data/full_scale_clean/train.parquet
+      hash: md5
+      md5: 449fdc84f7f0a7c09372b71e5bef924a
+      size: 316060692
+    - path: data/full_scale_clean/validation.parquet
+      hash: md5
+      md5: 4ca886daa3f3c5bcdfd6b51d9b9253d0
+      size: 67589336
+    - path: src/models/train_full_scale.py
+      hash: md5
+      md5: 1cb2cf7e4be59f64fa5e6a45cdcc0b65
+      size: 8779
+    outs:
+    - path: models/full_scale/dvc/
+      hash: md5
+      md5: 00da6bb7114d91d4ccb6811181fb28bb.dir
+      size: 54960969
+      nfiles: 4
+  verify:
+    cmd: python src/data/verify_full_dataset.py
+    deps:
+    - path: data/full_scale_clean/test.parquet
+      hash: md5
+      md5: 4b73d5a02f13b29847ac58e23a2ee586
+      size: 67535044
+    - path: data/full_scale_clean/train.parquet
+      hash: md5
+      md5: 449fdc84f7f0a7c09372b71e5bef924a
+      size: 316060692
+    - path: data/full_scale_clean/validation.parquet
+      hash: md5
+      md5: 4ca886daa3f3c5bcdfd6b51d9b9253d0
+      size: 67589336
+    - path: src/data/verify_full_dataset.py
+      hash: md5
+      md5: b090d392a8af50e9f0f9d58fccdfa341
+      size: 4807
+    outs:
+    - path: reports/full_scale/.verify.done
+      hash: md5
+      md5: 1f0ef4ee1f36af267032c74d51bea7ab
+      size: 35
+  evaluate:
+    cmd: python src/evaluation/evaluate_full_scale.py
+    deps:
+    - path: data/full_scale_clean/test.parquet
+      hash: md5
+      md5: 4b73d5a02f13b29847ac58e23a2ee586
+      size: 67535044
+    - path: models/full_scale/dvc/naive_bayes.joblib
+      hash: md5
+      md5: ffcbde17e7e42e8240f3baffc65b0a04
+      size: 31514746
+    - path: src/evaluation/evaluate_full_scale.py
+      hash: md5
+      md5: abcdb93918fb986bc73b58916089aa94
+      size: 4115
+    outs:
+    - path: reports/full_scale/evaluation/.evaluate.done
+      hash: md5
+      md5: b055aa2f25baf4388acdc8744e651f44
+      size: 52

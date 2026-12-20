@@ -1,0 +1,51 @@
+
+stages:
+  prepare:
+    cmd: python src/data/prepare_full_dataset.py
+    deps:
+      - src/data/prepare_full_dataset.py
+    outs:
+      - data/full_scale/train.parquet
+      - data/full_scale/validation.parquet
+      - data/full_scale/test.parquet
+
+  deduplicate:
+    cmd: python src/data/deduplicate_full_dataset.py
+    deps:
+      - src/data/deduplicate_full_dataset.py
+      - data/full_scale/train.parquet
+      - data/full_scale/validation.parquet
+      - data/full_scale/test.parquet
+    outs:
+      - data/full_scale_clean/train.parquet
+      - data/full_scale_clean/validation.parquet
+      - data/full_scale_clean/test.parquet
+
+  verify:
+    cmd: python src/data/verify_full_dataset.py
+    deps:
+      - src/data/verify_full_dataset.py
+      - data/full_scale_clean/train.parquet
+      - data/full_scale_clean/validation.parquet
+      - data/full_scale_clean/test.parquet
+    outs:
+      - reports/full_scale/.verify.done
+
+  train:
+    cmd: python src/models/train_full_scale.py
+    deps:
+      - src/models/train_full_scale.py
+      - configs/models/full_scale_config.json
+      - data/full_scale_clean/train.parquet
+      - data/full_scale_clean/validation.parquet
+    outs:
+      - models/full_scale/dvc/
+
+  evaluate:
+    cmd: python src/evaluation/evaluate_full_scale.py
+    deps:
+      - src/evaluation/evaluate_full_scale.py
+      - data/full_scale_clean/test.parquet
+      - models/full_scale/dvc/naive_bayes.joblib
+    outs:
+      - reports/full_scale/evaluation/.evaluate.done

@@ -24,7 +24,7 @@ CONFIG_PATH = ROOT / "configs/models/full_scale_config.json"
 TRAIN_PATH = ROOT / "data/full_scale_clean/train.parquet"
 VAL_PATH = ROOT / "data/full_scale_clean/validation.parquet"
 
-MODEL_DIR = ROOT / "models/full_scale"
+MODEL_DIR = ROOT / "models/full_scale/dvc"
 REPORT_DIR = ROOT / "reports/full_scale/models"
 
 CLASSES = np.arange(11)

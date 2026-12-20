@@ -19,7 +19,7 @@ from sklearn.metrics import (
 ROOT = Path(__file__).resolve().parents[2]
 
 TEST_PATH = ROOT / "data/full_scale_clean/test.parquet"
-MODEL_PATH = ROOT / "models/full_scale/naive_bayes.joblib"
+MODEL_PATH = ROOT / "models/full_scale/dvc/naive_bayes.joblib"
 OUTPUT_DIR = ROOT / "reports/full_scale/evaluation"
 
 BATCH_SIZE = 500
@@ -162,7 +162,11 @@ def main():
 
     print("\nConfusion matrix saved.")
     print("Evaluation completed successfully.")
-
+    marker_path = OUTPUT_DIR / ".evaluate.done"
+    marker_path.write_text(
+        "Full-scale test evaluation completed successfully.\n",
+        encoding="utf-8"
+    )
 
 if __name__ == "__main__":
     main()

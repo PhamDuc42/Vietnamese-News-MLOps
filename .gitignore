@@ -48,8 +48,11 @@ dist/
 *.pth
 *.pt
 
-# Models: keep only the production Naive Bayes model
-models/*
-!models/full_scale/
-models/full_scale/*
-!models/full_scale/naive_bayes.joblib
+# Models: production model tracked by Git
+/models/*
+!/models/full_scale/
+!/models/full_scale/naive_bayes.joblib
+
+# Experimental models managed by DVC
+!/models/full_scale/dvc/
+!/models/full_scale/dvc/**
