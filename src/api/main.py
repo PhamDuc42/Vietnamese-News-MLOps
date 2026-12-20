@@ -2,27 +2,96 @@
 from pathlib import Path
 import json
 import sys
+import logging
+import time
 
 import joblib
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from prometheus_client import (
+    Counter,
+    Histogram,
+    generate_latest,
+    CONTENT_TYPE_LATEST,
+)
 
-# Add project root to Python path
+
+# ============================================================
+# PROJECT CONFIGURATION
+# ============================================================
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 MODEL_PATH = PROJECT_ROOT / "models" / "full_scale" / "naive_bayes.joblib"
 LABEL_PATH = PROJECT_ROOT / "configs" / "label_mapping.json"
 
-app = FastAPI(
-    title="Vietnamese News Classification API",
-    description="API for classifying Vietnamese news into 11 categories.",
-    version="1.0.0"
+
+# ============================================================
+# LOGGING CONFIGURATION
+# ============================================================
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+
+logger = logging.getLogger("vietnamese_news_api")
+
+
+# ============================================================
+# PROMETHEUS METRICS
+# ============================================================
+
+HTTP_REQUESTS = Counter(
+    "http_requests_total",
+    "Total number of HTTP requests",
+    ["method", "endpoint", "status_code"],
+)
+
+HTTP_ERRORS = Counter(
+    "http_errors_total",
+    "Total number of HTTP error responses",
+    ["method", "endpoint", "status_code"],
+)
+
+HTTP_REQUEST_DURATION = Histogram(
+    "http_request_duration_seconds",
+    "HTTP request processing duration in seconds",
+    ["method", "endpoint"],
+)
+
+PREDICTION_REQUESTS = Counter(
+    "prediction_requests_total",
+    "Total number of successful prediction requests",
+)
+
+PREDICTION_CATEGORIES = Counter(
+    "prediction_categories_total",
+    "Total number of predictions by category",
+    ["category"],
 )
 
 
-# Load model artifacts once when the application starts
+# ============================================================
+# FASTAPI APPLICATION
+# ============================================================
+
+app = FastAPI(
+    title="Vietnamese News Classification API",
+    description="API for classifying Vietnamese news into 11 categories.",
+    version="1.1.0",
+)
+
+
+# ============================================================
+# LOAD MODEL ARTIFACTS
+# ============================================================
+
+logger.info("Loading model artifacts...")
+
 artifacts = joblib.load(MODEL_PATH)
 
 model = artifacts["model"]
@@ -32,32 +101,101 @@ tfidf = artifacts["tfidf"]
 with open(LABEL_PATH, "r", encoding="utf-8") as file:
     label_mapping = json.load(file)
 
+logger.info("Model artifacts loaded successfully.")
+
+
+# ============================================================
+# REQUEST SCHEMA
+# ============================================================
 
 class NewsRequest(BaseModel):
     text: str = Field(
         ...,
         min_length=1,
-        description="Vietnamese news article text"
+        description="Vietnamese news article text",
     )
 
+
+# ============================================================
+# REQUEST MONITORING MIDDLEWARE
+# ============================================================
+
+@app.middleware("http")
+async def monitor_requests(request, call_next):
+    start_time = time.perf_counter()
+
+    method = request.method
+    endpoint = request.url.path
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+
+    finally:
+        duration = time.perf_counter() - start_time
+
+        # Avoid counting Prometheus scrapes as normal API traffic.
+        if endpoint != "/metrics":
+            HTTP_REQUESTS.labels(
+                method=method,
+                endpoint=endpoint,
+                status_code=str(status_code),
+            ).inc()
+
+            HTTP_REQUEST_DURATION.labels(
+                method=method,
+                endpoint=endpoint,
+            ).observe(duration)
+
+            if status_code >= 400:
+                HTTP_ERRORS.labels(
+                    method=method,
+                    endpoint=endpoint,
+                    status_code=str(status_code),
+                ).inc()
+
+            logger.info(
+                "HTTP request | method=%s | endpoint=%s | "
+                "status=%s | duration=%.4fs",
+                method,
+                endpoint,
+                status_code,
+                duration,
+            )
+
+
+# ============================================================
+# ROOT ENDPOINT
+# ============================================================
 
 @app.get("/")
 def root():
     return {
         "message": "Vietnamese News Classification API",
         "docs": "/docs",
-        "health": "/health"
+        "health": "/health",
+        "metrics": "/metrics",
     }
 
+
+# ============================================================
+# HEALTH CHECK
+# ============================================================
 
 @app.get("/health")
 def health():
     return {
         "status": "healthy",
         "model": "MultinomialNB",
-        "num_classes": len(label_mapping)
+        "num_classes": len(label_mapping),
     }
 
+
+# ============================================================
+# PREDICTION ENDPOINT
+# ============================================================
 
 @app.post("/predict")
 def predict(request: NewsRequest):
@@ -66,7 +204,7 @@ def predict(request: NewsRequest):
     if not text:
         raise HTTPException(
             status_code=400,
-            detail="News text must not be empty."
+            detail="News text must not be empty.",
         )
 
     try:
@@ -85,19 +223,52 @@ def predict(request: NewsRequest):
             sorted(
                 probability_results.items(),
                 key=lambda item: item[1],
-                reverse=True
+                reverse=True,
             )
+        )
+
+        predicted_category = label_mapping[str(predicted_id)]
+        confidence = float(max(probabilities))
+
+        # Update prediction metrics.
+        PREDICTION_REQUESTS.inc()
+        PREDICTION_CATEGORIES.labels(
+            category=predicted_category
+        ).inc()
+
+        # Log prediction metadata only. Do not log input text.
+        logger.info(
+            "Prediction completed | category=%s | confidence=%.6f",
+            predicted_category,
+            confidence,
         )
 
         return {
             "predicted_class_id": predicted_id,
-            "predicted_category": label_mapping[str(predicted_id)],
-            "confidence": round(float(max(probabilities)), 6),
-            "probabilities": probability_results
+            "predicted_category": predicted_category,
+            "confidence": round(confidence, 6),
+            "probabilities": probability_results,
         }
 
-    except Exception as error:
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Prediction failed.")
+
         raise HTTPException(
             status_code=500,
-            detail=f"Prediction failed: {str(error)}"
+            detail="Prediction failed due to an internal server error.",
         )
+
+
+# ============================================================
+# PROMETHEUS METRICS ENDPOINT
+# ============================================================
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
+    )
