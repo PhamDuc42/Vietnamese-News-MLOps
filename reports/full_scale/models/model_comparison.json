@@ -1,0 +1,29 @@
+[
+    {
+        "model": "naive_bayes",
+        "accuracy": 0.7838822746725714,
+        "precision_macro": 0.7834353734087581,
+        "recall_macro": 0.7383471215705414,
+        "f1_macro": 0.7527998480104898,
+        "f1_weighted": 0.7826258906266715,
+        "training_time_seconds": 421.9904525279999
+    },
+    {
+        "model": "sgd_logistic",
+        "accuracy": 0.7362847411849983,
+        "precision_macro": 0.7093490082813018,
+        "recall_macro": 0.7608571042911971,
+        "f1_macro": 0.7233713781070134,
+        "f1_weighted": 0.7384664886374216,
+        "training_time_seconds": 225.14086532592773
+    },
+    {
+        "model": "sgd_svm",
+        "accuracy": 0.7571319345838009,
+        "precision_macro": 0.7257859571968762,
+        "recall_macro": 0.787444536156789,
+        "f1_macro": 0.735732859495857,
+        "f1_weighted": 0.7554604996337597,
+        "training_time_seconds": 222.3000783920288
+    }
+]

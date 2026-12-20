@@ -1,0 +1,38 @@
+{
+    "method": "SHA-256 + SQLite",
+    "batch_size": 5000,
+    "priority": [
+        "train",
+        "validation",
+        "test"
+    ],
+    "total_original": 1348717,
+    "total_kept": 1344843,
+    "total_removed": 3874,
+    "splits": [
+        {
+            "split": "train",
+            "original_samples": 944101,
+            "kept_samples": 942112,
+            "removed_duplicates": 1989,
+            "internal_duplicates": 1989,
+            "duplicates_with_previous_splits": 0
+        },
+        {
+            "split": "validation",
+            "original_samples": 202308,
+            "kept_samples": 201418,
+            "removed_duplicates": 890,
+            "internal_duplicates": 71,
+            "duplicates_with_previous_splits": 819
+        },
+        {
+            "split": "test",
+            "original_samples": 202308,
+            "kept_samples": 201313,
+            "removed_duplicates": 995,
+            "internal_duplicates": 88,
+            "duplicates_with_previous_splits": 907
+        }
+    ]
+}

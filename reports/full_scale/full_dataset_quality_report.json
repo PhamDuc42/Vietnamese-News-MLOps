@@ -1,0 +1,32 @@
+[
+    {
+        "split": "train",
+        "samples": 944101,
+        "missing_text": 0,
+        "invalid_labels": 0,
+        "duplicate_internal": 1989,
+        "duplicate_with_previous_splits": 0,
+        "min_text_length": 10,
+        "mean_text_length": 203.01
+    },
+    {
+        "split": "validation",
+        "samples": 202308,
+        "missing_text": 0,
+        "invalid_labels": 0,
+        "duplicate_internal": 71,
+        "duplicate_with_previous_splits": 819,
+        "min_text_length": 11,
+        "mean_text_length": 203.05
+    },
+    {
+        "split": "test",
+        "samples": 202308,
+        "missing_text": 0,
+        "invalid_labels": 0,
+        "duplicate_internal": 88,
+        "duplicate_with_previous_splits": 907,
+        "min_text_length": 6,
+        "mean_text_length": 202.97
+    }
+]

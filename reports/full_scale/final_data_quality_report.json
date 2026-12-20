@@ -1,0 +1,33 @@
+{
+    "total_samples": 1344843,
+    "all_checks_passed": true,
+    "splits": [
+        {
+            "split": "train",
+            "samples": 942112,
+            "missing_text": 0,
+            "invalid_labels": 0,
+            "internal_duplicates": 0,
+            "cross_duplicates": 0,
+            "status": "PASS"
+        },
+        {
+            "split": "validation",
+            "samples": 201418,
+            "missing_text": 0,
+            "invalid_labels": 0,
+            "internal_duplicates": 0,
+            "cross_duplicates": 0,
+            "status": "PASS"
+        },
+        {
+            "split": "test",
+            "samples": 201313,
+            "missing_text": 0,
+            "invalid_labels": 0,
+            "internal_duplicates": 0,
+            "cross_duplicates": 0,
+            "status": "PASS"
+        }
+    ]
+}

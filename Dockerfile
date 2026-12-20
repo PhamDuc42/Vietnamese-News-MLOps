@@ -1,0 +1,20 @@
+
+FROM python:3.10-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+COPY requirements-api.txt .
+
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements-api.txt
+
+COPY src/api ./src/api
+COPY models/full_scale/naive_bayes.joblib ./models/full_scale/naive_bayes.joblib
+COPY configs/label_mapping.json ./configs/label_mapping.json
+
+EXPOSE 8000
+
+CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

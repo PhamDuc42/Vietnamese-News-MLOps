@@ -1,0 +1,19 @@
+{
+    "dataset": "NamSyntax/vietnamese-news-classification",
+    "random_seed": 42,
+    "total_samples": 1348717,
+    "splits": [
+        {
+            "split": "train",
+            "samples": 944101
+        },
+        {
+            "split": "validation",
+            "samples": 202308
+        },
+        {
+            "split": "test",
+            "samples": 202308
+        }
+    ]
+}

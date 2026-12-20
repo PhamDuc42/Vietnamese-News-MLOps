@@ -1,0 +1,51 @@
+{
+    "dataset": {
+        "train_path": "data/full_scale_clean/train.parquet",
+        "validation_path": "data/full_scale_clean/validation.parquet",
+        "test_path": "data/full_scale_clean/test.parquet",
+        "num_classes": 11,
+        "random_state": 42
+    },
+    "vectorizer": {
+        "type": "HashingVectorizer",
+        "n_features": 262144,
+        "ngram_range": [
+            1,
+            2
+        ],
+        "alternate_sign": false,
+        "norm": "l2",
+        "dtype": "float32",
+        "batch_size": 500
+    },
+    "training": {
+        "epochs": 1,
+        "random_state": 42,
+        "models": {
+            "naive_bayes": {
+                "alpha": 1.0
+            },
+            "sgd_logistic": {
+                "loss": "log_loss",
+                "alpha": 0.0001,
+                "max_iter": 1,
+                "class_weight": "balanced"
+            },
+            "sgd_svm": {
+                "loss": "hinge",
+                "alpha": 0.0001,
+                "max_iter": 1,
+                "class_weight": "balanced"
+            }
+        }
+    },
+    "evaluation": {
+        "metrics": [
+            "accuracy",
+            "precision_macro",
+            "recall_macro",
+            "f1_macro",
+            "f1_weighted"
+        ]
+    }
+}

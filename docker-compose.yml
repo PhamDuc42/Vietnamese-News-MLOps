@@ -1,0 +1,11 @@
+
+services:
+  vietnamese-news-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vietnamese-news-api:1.0
+    container_name: vietnamese-news-api-container
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

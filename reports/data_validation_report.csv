@@ -1,0 +1,4 @@
+split,samples,missing_text,duplicate_text,invalid_labels,min_text_length,mean_text_length
+train,38498,0,0,0,21,203.17
+validation,8249,0,0,0,28,203.06
+test,8247,0,0,0,27,203.11
