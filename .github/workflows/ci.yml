@@ -66,9 +66,10 @@ jobs:
       # 7. Test API and MLflow model
       - name: Test API imports
         if: github.event_name != 'pull_request'
+        env:
+          MLFLOW_MODEL_URI: model_artifacts
         run: |
           python -c "from src.api.main import app; print('API import successful')"
-
       # 8. Build Docker image for manual runs
       - name: Build Docker image
         if: github.event_name == 'workflow_dispatch'
