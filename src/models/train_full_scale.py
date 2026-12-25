@@ -7,7 +7,9 @@ import time
 import numpy as np
 import pyarrow.parquet as pq
 import joblib
+import mlflow
 
+from src.mlops.mlflow_config import setup_mlflow
 from sklearn.feature_extraction.text import HashingVectorizer, TfidfTransformer
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.linear_model import SGDClassifier
@@ -152,6 +154,153 @@ def create_model(name, params):
     raise ValueError(f"Unknown model: {name}")
 
 
+# def train_one_model(
+#     name,
+#     params,
+#     vectorizer,
+#     tfidf,
+#     class_counts,
+#     config
+# ):
+#     batch_size = config["vectorizer"]["batch_size"]
+
+#     print("\n" + "=" * 70)
+#     print(f"TRAINING: {name.upper()}")
+#     print("=" * 70)
+
+#     model = create_model(name, params)
+
+#     total = int(class_counts.sum())
+
+#     # Balanced sample weights for SGD models.
+#     class_weights = total / (
+#         len(CLASSES) * class_counts
+#     )
+
+#     start = time.time()
+#     processed = 0
+
+#     for texts, labels in read_batches(TRAIN_PATH, batch_size):
+#         X = vectorizer.transform(texts)
+#         X = tfidf.transform(X)
+
+#         if name == "naive_bayes":
+#             model.partial_fit(
+#                 X,
+#                 labels,
+#                 classes=CLASSES
+#             )
+#         else:
+#             sample_weights = class_weights[labels]
+
+#             model.partial_fit(
+#                 X,
+#                 labels,
+#                 classes=CLASSES,
+#                 sample_weight=sample_weights
+#             )
+
+#         processed += len(labels)
+
+#         if processed % 50000 < batch_size:
+#             print(
+#                 f"Training progress: {processed:,}/{total:,}",
+#                 flush=True
+#             )
+
+#         del X, texts, labels
+#         gc.collect()
+
+#     training_time = time.time() - start
+
+#     print(f"Training completed: {training_time:.2f}s")
+
+#     # Validation in batches.
+#     print("Evaluating on validation set...")
+
+#     y_true_parts = []
+#     y_pred_parts = []
+
+#     for texts, labels in read_batches(VAL_PATH, batch_size):
+#         X = vectorizer.transform(texts)
+#         X = tfidf.transform(X)
+
+#         predictions = model.predict(X)
+
+#         y_true_parts.append(labels)
+#         y_pred_parts.append(predictions)
+
+#         del X, texts, labels, predictions
+#         gc.collect()
+
+#     y_true = np.concatenate(y_true_parts)
+#     y_pred = np.concatenate(y_pred_parts)
+
+#     precision, recall, f1, _ = precision_recall_fscore_support(
+#         y_true,
+#         y_pred,
+#         average="macro",
+#         zero_division=0
+#     )
+
+#     _, _, weighted_f1, _ = precision_recall_fscore_support(
+#         y_true,
+#         y_pred,
+#         average="weighted",
+#         zero_division=0
+#     )
+
+#     metrics = {
+#         "model": name,
+#         "accuracy": float(accuracy_score(y_true, y_pred)),
+#         "precision_macro": float(precision),
+#         "recall_macro": float(recall),
+#         "f1_macro": float(f1),
+#         "f1_weighted": float(weighted_f1),
+#         "training_time_seconds": training_time
+#     }
+
+#     report = classification_report(
+#         y_true,
+#         y_pred,
+#         labels=CLASSES,
+#         output_dict=True,
+#         zero_division=0
+#     )
+
+#     MODEL_DIR.mkdir(parents=True, exist_ok=True)
+#     REPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+#     joblib.dump(
+#         {
+#             "model": model,
+#             "vectorizer": vectorizer,
+#             "tfidf": tfidf
+#         },
+#         MODEL_DIR / f"{name}.joblib",
+#         compress=3
+#     )
+
+#     with open(
+#         REPORT_DIR / f"{name}_classification_report.json",
+#         "w",
+#         encoding="utf-8"
+#     ) as f:
+#         json.dump(report, f, ensure_ascii=False, indent=4)
+
+#     print("\nValidation metrics:")
+#     for key, value in metrics.items():
+#         if isinstance(value, float):
+#             print(f"{key}: {value:.6f}")
+#         else:
+#             print(f"{key}: {value}")
+
+#     del model, y_true, y_pred, y_true_parts, y_pred_parts
+#     gc.collect()
+
+#     return metrics
+
+
 def train_one_model(
     name,
     params,
@@ -167,131 +316,178 @@ def train_one_model(
     print("=" * 70)
 
     model = create_model(name, params)
-
     total = int(class_counts.sum())
 
-    # Balanced sample weights for SGD models.
     class_weights = total / (
         len(CLASSES) * class_counts
-    )
-
-    start = time.time()
-    processed = 0
-
-    for texts, labels in read_batches(TRAIN_PATH, batch_size):
-        X = vectorizer.transform(texts)
-        X = tfidf.transform(X)
-
-        if name == "naive_bayes":
-            model.partial_fit(
-                X,
-                labels,
-                classes=CLASSES
-            )
-        else:
-            sample_weights = class_weights[labels]
-
-            model.partial_fit(
-                X,
-                labels,
-                classes=CLASSES,
-                sample_weight=sample_weights
-            )
-
-        processed += len(labels)
-
-        if processed % 50000 < batch_size:
-            print(
-                f"Training progress: {processed:,}/{total:,}",
-                flush=True
-            )
-
-        del X, texts, labels
-        gc.collect()
-
-    training_time = time.time() - start
-
-    print(f"Training completed: {training_time:.2f}s")
-
-    # Validation in batches.
-    print("Evaluating on validation set...")
-
-    y_true_parts = []
-    y_pred_parts = []
-
-    for texts, labels in read_batches(VAL_PATH, batch_size):
-        X = vectorizer.transform(texts)
-        X = tfidf.transform(X)
-
-        predictions = model.predict(X)
-
-        y_true_parts.append(labels)
-        y_pred_parts.append(predictions)
-
-        del X, texts, labels, predictions
-        gc.collect()
-
-    y_true = np.concatenate(y_true_parts)
-    y_pred = np.concatenate(y_pred_parts)
-
-    precision, recall, f1, _ = precision_recall_fscore_support(
-        y_true,
-        y_pred,
-        average="macro",
-        zero_division=0
-    )
-
-    _, _, weighted_f1, _ = precision_recall_fscore_support(
-        y_true,
-        y_pred,
-        average="weighted",
-        zero_division=0
-    )
-
-    metrics = {
-        "model": name,
-        "accuracy": float(accuracy_score(y_true, y_pred)),
-        "precision_macro": float(precision),
-        "recall_macro": float(recall),
-        "f1_macro": float(f1),
-        "f1_weighted": float(weighted_f1),
-        "training_time_seconds": training_time
-    }
-
-    report = classification_report(
-        y_true,
-        y_pred,
-        labels=CLASSES,
-        output_dict=True,
-        zero_division=0
     )
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
-    joblib.dump(
-        {
-            "model": model,
-            "vectorizer": vectorizer,
-            "tfidf": tfidf
-        },
-        MODEL_DIR / f"{name}.joblib",
-        compress=3
-    )
+    with mlflow.start_run(run_name=name):
 
-    with open(
-        REPORT_DIR / f"{name}_classification_report.json",
-        "w",
-        encoding="utf-8"
-    ) as f:
-        json.dump(report, f, ensure_ascii=False, indent=4)
+        # 1. Log parameters
+        mlflow.set_tags({
+            "model_name": name,
+            "pipeline": "full_scale",
+            "dataset": "vietnamese_news_1.35m",
+            "framework": "scikit-learn",
+            "stage": "training"
+        })
 
-    print("\nValidation metrics:")
-    for key, value in metrics.items():
-        if isinstance(value, float):
-            print(f"{key}: {value:.6f}")
-        else:
-            print(f"{key}: {value}")
+        mlflow.log_params({
+            "model_name": name,
+            "batch_size": batch_size,
+            "n_features": config["vectorizer"]["n_features"],
+            "ngram_range": str(config["vectorizer"]["ngram_range"]),
+            "alternate_sign": config["vectorizer"]["alternate_sign"],
+            "training_samples": total,
+            "number_of_classes": len(CLASSES),
+            **params
+        })
+
+        # 2. Training
+        start = time.time()
+        processed = 0
+
+        for texts, labels in read_batches(TRAIN_PATH, batch_size):
+            X = vectorizer.transform(texts)
+            X = tfidf.transform(X)
+
+            if name == "naive_bayes":
+                model.partial_fit(
+                    X,
+                    labels,
+                    classes=CLASSES
+                )
+            else:
+                sample_weights = class_weights[labels]
+
+                model.partial_fit(
+                    X,
+                    labels,
+                    classes=CLASSES,
+                    sample_weight=sample_weights
+                )
+
+            processed += len(labels)
+
+            if processed % 50000 < batch_size:
+                print(
+                    f"Training progress: {processed:,}/{total:,}",
+                    flush=True
+                )
+
+            del X, texts, labels
+            gc.collect()
+
+        training_time = time.time() - start
+
+        print(f"Training completed: {training_time:.2f}s")
+
+        # 3. Validation
+        print("Evaluating on validation set...")
+
+        y_true_parts = []
+        y_pred_parts = []
+
+        for texts, labels in read_batches(VAL_PATH, batch_size):
+            X = vectorizer.transform(texts)
+            X = tfidf.transform(X)
+
+            predictions = model.predict(X)
+
+            y_true_parts.append(labels)
+            y_pred_parts.append(predictions)
+
+            del X, texts, labels, predictions
+            gc.collect()
+
+        y_true = np.concatenate(y_true_parts)
+        y_pred = np.concatenate(y_pred_parts)
+
+        precision, recall, f1, _ = precision_recall_fscore_support(
+            y_true,
+            y_pred,
+            average="macro",
+            zero_division=0
+        )
+
+        _, _, weighted_f1, _ = precision_recall_fscore_support(
+            y_true,
+            y_pred,
+            average="weighted",
+            zero_division=0
+        )
+
+        metrics = {
+            "model": name,
+            "accuracy": float(accuracy_score(y_true, y_pred)),
+            "precision_macro": float(precision),
+            "recall_macro": float(recall),
+            "f1_macro": float(f1),
+            "f1_weighted": float(weighted_f1),
+            "training_time_seconds": training_time
+        }
+
+        report = classification_report(
+            y_true,
+            y_pred,
+            labels=CLASSES,
+            output_dict=True,
+            zero_division=0
+        )
+
+        # 4. Save model bundle
+        model_path = MODEL_DIR / f"{name}.joblib"
+
+        joblib.dump(
+            {
+                "model": model,
+                "vectorizer": vectorizer,
+                "tfidf": tfidf
+            },
+            model_path,
+            compress=3
+        )
+
+        # 5. Save classification report
+        report_path = REPORT_DIR / f"{name}_classification_report.json"
+
+        with open(
+            report_path,
+            "w",
+            encoding="utf-8"
+        ) as f:
+            json.dump(report, f, ensure_ascii=False, indent=4)
+
+        # 6. Log metrics to MLflow
+        mlflow.log_metrics({
+            key: value
+            for key, value in metrics.items()
+            if isinstance(value, float)
+        })
+
+        # 7. Log artifacts to MLflow
+        mlflow.log_artifact(
+            str(model_path),
+            artifact_path="model_bundle"
+        )
+
+        mlflow.log_artifact(
+            str(report_path),
+            artifact_path="evaluation"
+        )
+
+        print("\nValidation metrics:")
+        for key, value in metrics.items():
+            if isinstance(value, float):
+                print(f"{key}: {value:.6f}")
+            else:
+                print(f"{key}: {value}")
+
+        print("MLflow Run ID:", mlflow.active_run().info.run_id)
 
     del model, y_true, y_pred, y_true_parts, y_pred_parts
     gc.collect()
@@ -299,7 +495,13 @@ def train_one_model(
     return metrics
 
 
+
 def main():
+    experiment = setup_mlflow()
+
+    print("MLflow experiment:", experiment.name)
+    print("MLflow experiment ID:", experiment.experiment_id)
+
     config = load_config()
 
     batch_size = config["vectorizer"]["batch_size"]

@@ -56,3 +56,12 @@ dist/
 # Experimental models managed by DVC
 !/models/full_scale/dvc/
 !/models/full_scale/dvc/**
+# MLflow local tracking
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+mlruns/
+mlartifacts/
+.env
+# Generated MLflow PyFunc package
+/model_artifacts/

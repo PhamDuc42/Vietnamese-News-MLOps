@@ -9,13 +9,15 @@ on:
   workflow_dispatch:
 
 jobs:
-  test-and-build:
+  ci-cd:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Python environment
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -23,42 +25,69 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-api.txt
 
+      # 3. Install dependencies
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-api.txt
+          pip install "dvc[gdrive]==3.67.1"
 
+      # 4. Pull trained model from Google Drive
+      - name: Pull model from DVC remote
+        if: github.event_name != 'pull_request'
+        env:
+          GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
+        run: |
+          python -c "import os, json; from pathlib import Path; p=Path(os.environ['RUNNER_TEMP'])/'gdrive-service-account.json'; data=json.loads(os.environ['GDRIVE_CREDENTIALS_DATA']); p.write_text(json.dumps(data), encoding='utf-8')"
+
+          dvc remote modify --local gdrive gdrive_use_service_account true
+          dvc remote modify --local gdrive gdrive_service_account_json_file_path "$RUNNER_TEMP/gdrive-service-account.json"
+
+          dvc pull models/full_scale/dvc
+
+          ls -lh models/full_scale/dvc/
+
+          rm -f "$RUNNER_TEMP/gdrive-service-account.json"
+      # 5. Package model with MLflow PyFunc
+      - name: Package MLflow model
+        if: github.event_name != 'pull_request'
+        run: |
+          python -m src.mlops.package_model
+          ls -lh model_artifacts/
+
+      # 6. Check Python syntax
       - name: Check Python syntax
         run: |
           python -m compileall -q src
 
+      # 7. Test API and MLflow model
       - name: Test API imports
+        if: github.event_name != 'pull_request'
         run: |
           python -c "from src.api.main import app; print('API import successful')"
 
+      # 8. Build Docker image for manual runs
       - name: Build Docker image
+        if: github.event_name == 'workflow_dispatch'
         run: |
           docker build -t vietnamese-news-api:ci .
 
-  publish:
-    needs: test-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+      # 9. Configure Docker Buildx
       - name: Set up Docker Buildx
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/setup-buildx-action@v3
 
+      # 10. Login to Docker Hub
       - name: Login to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # 11. Build and push Docker image
       - name: Build and push Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v6
         with:
           context: .

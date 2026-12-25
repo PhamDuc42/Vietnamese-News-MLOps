@@ -1,0 +1,16 @@
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "vietnamese-news-api"
+    metrics_path: /metrics
+    scrape_interval: 5s
+    scrape_timeout: 3s
+    authorization:
+      type: Bearer
+      credentials: local-dev-only-change-me
+    static_configs:
+      - targets:
+          - vietnamese-news-api:8000

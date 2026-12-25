@@ -6,7 +6,10 @@ import logging
 import time
 import os
 import secrets
-import joblib
+import mlflow
+import pandas as pd
+
+from src.mlops.mlflow_config import setup_mlflow
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -26,7 +29,11 @@ from prometheus_client import (
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-MODEL_PATH = PROJECT_ROOT / "models" / "full_scale" / "naive_bayes.joblib"
+MLFLOW_MODEL_URI = os.getenv(
+    "MLFLOW_MODEL_URI",
+    "models:/Vietnamese-News-Classifier@champion",
+)
+
 LABEL_PATH = PROJECT_ROOT / "configs" / "label_mapping.json"
 
 
@@ -74,6 +81,10 @@ PREDICTION_CATEGORIES = Counter(
     "Total number of predictions by category",
     ["category"],
 )
+PREDICTION_ERRORS = Counter(
+    "prediction_errors_total",
+    "Total number of failed prediction requests",
+)
 
 
 # ============================================================
@@ -91,18 +102,23 @@ app = FastAPI(
 # LOAD MODEL ARTIFACTS
 # ============================================================
 
-logger.info("Loading model artifacts...")
+logger.info("Loading model from MLflow Model Registry...")
 
-artifacts = joblib.load(MODEL_PATH)
+# Configure MLflow tracking URI.
+setup_mlflow()
 
-model = artifacts["model"]
-vectorizer = artifacts["vectorizer"]
-tfidf = artifacts["tfidf"]
+# Load the currently selected model version.
+registered_model = mlflow.pyfunc.load_model(MLFLOW_MODEL_URI)
 
+# Keep the official label mapping for API metadata.
 with open(LABEL_PATH, "r", encoding="utf-8") as file:
     label_mapping = json.load(file)
 
-logger.info("Model artifacts loaded successfully.")
+logger.info(
+    "MLflow model loaded successfully | model_uri=%s | num_classes=%d",
+    MLFLOW_MODEL_URI,
+    len(label_mapping),
+)
 
 
 # ============================================================
@@ -202,34 +218,38 @@ def health():
 def predict(request: NewsRequest):
     text = request.text.strip()
 
+    # if not text:
+    #     raise HTTPException(
+    #         status_code=400,
+    #         detail="News text must not be empty.",
+    #     )
     if not text:
+        PREDICTION_ERRORS.inc()
+
         raise HTTPException(
             status_code=400,
             detail="News text must not be empty.",
         )
-
     try:
-        features = vectorizer.transform([text])
-        features = tfidf.transform(features)
+                # Predict using the registered MLflow model.
+        input_data = pd.DataFrame({"text": [text]})
+        prediction = registered_model.predict(input_data)
 
-        predicted_id = int(model.predict(features)[0])
-        probabilities = model.predict_proba(features)[0]
-
-        probability_results = {
-            label_mapping[str(int(class_id))]: round(float(probability), 6)
-            for class_id, probability in zip(model.classes_, probabilities)
-        }
-
-        probability_results = dict(
-            sorted(
-                probability_results.items(),
-                key=lambda item: item[1],
-                reverse=True,
-            )
+        predicted_id = int(
+            prediction.iloc[0]["predicted_class_id"]
         )
 
-        predicted_category = label_mapping[str(predicted_id)]
-        confidence = float(max(probabilities))
+        predicted_category = str(
+            prediction.iloc[0]["predicted_category"]
+        )
+
+        confidence = float(
+            prediction.iloc[0]["confidence"]
+        )
+
+        probability_results = json.loads(
+            prediction.iloc[0]["probabilities"]
+        )
 
         # Update prediction metrics.
         PREDICTION_REQUESTS.inc()
@@ -254,7 +274,16 @@ def predict(request: NewsRequest):
     except HTTPException:
         raise
 
+    # except Exception:
+    #     logger.exception("Prediction failed.")
+
+    #     raise HTTPException(
+    #         status_code=500,
+    #         detail="Prediction failed due to an internal server error.",
+    #     )
     except Exception:
+        PREDICTION_ERRORS.inc()
+
         logger.exception("Prediction failed.")
 
         raise HTTPException(
