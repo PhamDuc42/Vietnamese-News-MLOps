@@ -31,7 +31,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-api.txt
           pip install "dvc[gdrive]==3.67.1"
-          pip install --upgrade "pyOpenSSL>=24.3.0"
+          pip install "pyOpenSSL==24.2.1"
 
           python -c "import OpenSSL, cryptography; print('pyOpenSSL:', OpenSSL.__version__); print('cryptography:', cryptography.__version__)"
 
