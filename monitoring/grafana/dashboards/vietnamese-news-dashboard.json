@@ -5,8 +5,8 @@
         "name": "vietnamese-news",
         "namespace": "default",
         "uid": "918e6e1c-4cc5-406f-87a7-a48c7f6b84b8",
-        "resourceVersion": "1798203535809990",
-        "generation": 1,
+        "resourceVersion": "1798205383773011",
+        "generation": 2,
         "creationTimestamp": "2026-12-25T12:58:55Z",
         "labels": {
             "grafana.app/deprecatedInternalID": "1740370137112576"
@@ -16,10 +16,11 @@
             "grafana.app/folder": "dg8cb3zhw4d8gc",
             "grafana.app/managedBy": "classic-file-provisioning",
             "grafana.app/managerId": "Vietnamese News MLOps",
-            "grafana.app/sourceChecksum": "428caec579ce31d3474deb099f62557b",
+            "grafana.app/sourceChecksum": "0f6c2eaaf207eaf964339762ac17db9e",
             "grafana.app/sourcePath": "/var/lib/grafana/dashboards/vietnamese-news-dashboard.json",
-            "grafana.app/sourceTimestamp": "1797786042000",
+            "grafana.app/sourceTimestamp": "1798205318000",
             "grafana.app/updatedBy": "access-policy:service",
+            "grafana.app/updatedTimestamp": "2026-12-25T13:29:43Z",
             "grafana.app/folderTitle": "Vietnamese News MLOps",
             "grafana.app/folderUrl": "/dashboards/f/dg8cb3zhw4d8gc/vietnamese-news-mlops"
         }
@@ -256,7 +257,12 @@
                                             "group": "prometheus",
                                             "kind": "DataQuery",
                                             "spec": {
-                                                "expr": "sum by (category) (prediction_categories_total)"
+                                                "editorMode": "code",
+                                                "exemplar": false,
+                                                "expr": "sum by (category) (prediction_categories_total)",
+                                                "format": "table",
+                                                "instant": true,
+                                                "range": false
                                             },
                                             "version": "v0"
                                         },
@@ -272,8 +278,9 @@
                     "id": 3,
                     "links": [],
                     "title": "Predictions by Category",
+                    "transparent": true,
                     "vizConfig": {
-                        "group": "timeseries",
+                        "group": "barchart",
                         "kind": "VizConfig",
                         "spec": {
                             "fieldConfig": {
@@ -287,40 +294,31 @@
                                         "axisColorMode": "text",
                                         "axisLabel": "",
                                         "axisPlacement": "auto",
-                                        "barAlignment": 0,
-                                        "barWidthFactor": 0.6,
-                                        "drawStyle": "line",
-                                        "fillOpacity": 0,
+                                        "fillOpacity": 100,
                                         "gradientMode": "none",
                                         "hideFrom": {
                                             "legend": false,
                                             "tooltip": false,
                                             "viz": false
                                         },
-                                        "insertNulls": false,
-                                        "lineInterpolation": "linear",
-                                        "lineWidth": 1,
-                                        "pointSize": 5,
+                                        "lineWidth": 0,
                                         "scaleDistribution": {
                                             "type": "linear"
-                                        },
-                                        "showPoints": "auto",
-                                        "showValues": false,
-                                        "spanNulls": false,
-                                        "stacking": {
-                                            "group": "A",
-                                            "mode": "none"
                                         },
                                         "thresholdsStyle": {
                                             "mode": "off"
                                         }
                                     },
                                     "thresholds": {
-                                        "mode": "absolute",
+                                        "mode": "percentage",
                                         "steps": [
                                             {
                                                 "color": "green",
                                                 "value": 0
+                                            },
+                                            {
+                                                "color": "orange",
+                                                "value": 60
                                             },
                                             {
                                                 "color": "red",
@@ -332,17 +330,27 @@
                                 "overrides": []
                             },
                             "options": {
+                                "barRadius": 0,
+                                "barWidth": 0.7,
+                                "fullHighlight": false,
+                                "groupWidth": 0.8,
                                 "legend": {
                                     "calcs": [],
                                     "displayMode": "list",
                                     "placement": "bottom",
-                                    "showLegend": true
+                                    "showLegend": false
                                 },
+                                "orientation": "horizontal",
+                                "showValue": "always",
+                                "stacking": "none",
                                 "tooltip": {
                                     "hideZeros": false,
                                     "mode": "single",
                                     "sort": "none"
-                                }
+                                },
+                                "xField": "category",
+                                "xTickLabelRotation": 0,
+                                "xTickLabelSpacing": 100
                             }
                         },
                         "version": "13.4.0"
