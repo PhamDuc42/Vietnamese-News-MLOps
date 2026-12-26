@@ -1,0 +1,11 @@
+apiVersion: 1
+contactPoints:
+    - orgId: 1
+      name: Gmail Data Drift
+      receivers:
+        - uid: bg8d6bromfrpdf
+          type: email
+          settings:
+            addresses: mitzai9xqg@gmail.com
+            singleEmail: false
+          disableResolveMessage: false

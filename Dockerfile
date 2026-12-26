@@ -15,7 +15,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY src/api ./src/api
 COPY src/mlops ./src/mlops
+COPY src/monitoring ./src/monitoring
 COPY configs/label_mapping.json ./configs/label_mapping.json
+COPY configs/drift_baseline.json ./configs/drift_baseline.json
 
 # MLflow Champion version 1 artifacts
 COPY model_artifacts/ ./model_artifacts/

@@ -65,3 +65,12 @@ mlartifacts/
 .env
 # Generated MLflow PyFunc package
 /model_artifacts/
+
+# Local backups
+*.backup
+*.backup-*
+*.bak
+dvc.lock.backup-*
+
+# Grafana temporary exports and backups
+monitoring/grafana/**/*.backup.json

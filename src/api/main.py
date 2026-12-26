@@ -10,6 +10,7 @@ import mlflow
 import pandas as pd
 
 from src.mlops.mlflow_config import setup_mlflow
+from src.monitoring.drift_detector import DRIFT_DETECTOR
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -256,7 +257,7 @@ def predict(request: NewsRequest):
         PREDICTION_CATEGORIES.labels(
             category=predicted_category
         ).inc()
-
+        DRIFT_DETECTOR.observe(text)
         # Log prediction metadata only. Do not log input text.
         logger.info(
             "Prediction completed | category=%s | confidence=%.6f",

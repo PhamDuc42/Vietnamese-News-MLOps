@@ -33,6 +33,14 @@ services:
     container_name: vietnamese-news-grafana
     ports:
       - "3000:3000"
+    environment:
+      GF_SMTP_ENABLED: ${GF_SMTP_ENABLED}
+      GF_SMTP_HOST: ${GF_SMTP_HOST}
+      GF_SMTP_USER: ${GF_SMTP_USER}
+      GF_SMTP_PASSWORD: ${GF_SMTP_PASSWORD}
+      GF_SMTP_FROM_ADDRESS: ${GF_SMTP_USER}
+      GF_SMTP_FROM_NAME: Vietnamese News MLOps
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
