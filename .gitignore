@@ -74,3 +74,6 @@ dvc.lock.backup-*
 
 # Grafana temporary exports and backups
 monitoring/grafana/**/*.backup.json
+
+# Experimental models
+/models/vnexpress_experiment/

@@ -1,0 +1,39 @@
+﻿{
+    "experiment": {
+        "name": "Vietnamese-News-VnExpress-Experiment",
+        "dataset_name": "full_scale_plus_vnexpress_182",
+        "random_state": 42
+    },
+    "dataset": {
+        "train_path": "data/experiments/vnexpress_20261227/train_experimental.parquet",
+        "validation_path": "data/full_scale_clean/validation.parquet",
+        "test_path": "data/full_scale_clean/test.parquet",
+        "num_classes": 11
+    },
+    "vectorizer": {
+        "type": "HashingVectorizer",
+        "n_features": 262144,
+        "ngram_range": [1, 2],
+        "alternate_sign": false,
+        "norm": "l2",
+        "dtype": "float32",
+        "batch_size": 500
+    },
+    "training": {
+        "model": "naive_bayes",
+        "alpha": 1.0
+    },
+    "evaluation": {
+        "metrics": [
+            "accuracy",
+            "precision_macro",
+            "recall_macro",
+            "f1_macro",
+            "f1_weighted"
+        ]
+    },
+    "outputs": {
+        "model_dir": "models/vnexpress_experiment",
+        "report_dir": "reports/vnexpress_experiment"
+    }
+}

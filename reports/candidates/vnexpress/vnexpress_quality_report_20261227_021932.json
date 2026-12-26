@@ -1,0 +1,177 @@
+{
+  "created_at": "2026-12-27T02:19:32.199386+07:00",
+  "candidate_file": "C:\\AI\\Vietnamese-News-MLOps\\data\\candidates\\vnexpress\\vnexpress_candidate_20261227_021745.parquet",
+  "candidate_sha256": "59ac369ddc45b09ab6b0ce4f51d54a6b17f07698ea4d4bdf4bfa9f8cd9a3e503",
+  "overall_status": "WARNING",
+  "checks": [
+    {
+      "check": "non_empty_dataset",
+      "status": "PASS",
+      "details": "5 records found."
+    },
+    {
+      "check": "schema",
+      "status": "PASS",
+      "details": "All 10 required columns exist."
+    },
+    {
+      "check": "null_values",
+      "status": "PASS",
+      "details": "No null values in required columns."
+    },
+    {
+      "check": "blank_values",
+      "status": "PASS",
+      "details": "No blank required fields."
+    },
+    {
+      "check": "label_validity",
+      "status": "PASS",
+      "details": "All labels belong to the 11 target classes."
+    },
+    {
+      "check": "source_validity",
+      "status": "PASS",
+      "details": "All records originate from VnExpress."
+    },
+    {
+      "check": "minimum_text_length",
+      "status": "PASS",
+      "details": "All records have at least 200 characters."
+    },
+    {
+      "check": "duplicate_detection",
+      "status": "PASS",
+      "details": "No duplicate candidate IDs, URLs or text hashes."
+    },
+    {
+      "check": "text_hash_integrity",
+      "status": "PASS",
+      "details": "All text hashes match article content."
+    },
+    {
+      "check": "url_validity",
+      "status": "PASS",
+      "details": "All URLs use HTTPS and the VnExpress domain."
+    },
+    {
+      "check": "label_distribution",
+      "status": "WARNING",
+      "details": {
+        "distribution": {
+          "Thời sự": 1,
+          "Thế giới": 0,
+          "Kinh doanh": 0,
+          "Khoa học - Công nghệ": 0,
+          "Bất động sản": 0,
+          "Sức khỏe": 2,
+          "Thể thao": 1,
+          "Giải trí": 1,
+          "Pháp luật": 0,
+          "Giáo dục": 0,
+          "Đời sống": 0
+        },
+        "missing_classes": [
+          "Thế giới",
+          "Kinh doanh",
+          "Khoa học - Công nghệ",
+          "Bất động sản",
+          "Pháp luật",
+          "Giáo dục",
+          "Đời sống"
+        ],
+        "low_sample_classes": [
+          "Thời sự",
+          "Sức khỏe",
+          "Thể thao",
+          "Giải trí"
+        ]
+      }
+    },
+    {
+      "check": "source_label_consistency",
+      "status": "PASS",
+      "details": "0 records have differing mapped and source labels."
+    }
+  ],
+  "metrics": {
+    "record_count": 5,
+    "column_count": 10,
+    "null_counts": {
+      "candidate_id": 0,
+      "title": 0,
+      "text": 0,
+      "label": 0,
+      "source": 0,
+      "source_category": 0,
+      "url": 0,
+      "published_at": 0,
+      "text_hash": 0,
+      "collected_at": 0
+    },
+    "blank_counts": {
+      "candidate_id": 0,
+      "title": 0,
+      "text": 0,
+      "label": 0,
+      "source": 0,
+      "source_category": 0,
+      "url": 0,
+      "published_at": 0,
+      "text_hash": 0,
+      "collected_at": 0
+    },
+    "text_length": {
+      "minimum": 1741,
+      "maximum": 5209,
+      "mean": 3036.6
+    },
+    "duplicate_counts": {
+      "candidate_id": 0,
+      "url": 0,
+      "text_hash": 0
+    },
+    "hash_mismatches": 0,
+    "label_distribution": {
+      "Thời sự": 1,
+      "Thế giới": 0,
+      "Kinh doanh": 0,
+      "Khoa học - Công nghệ": 0,
+      "Bất động sản": 0,
+      "Sức khỏe": 2,
+      "Thể thao": 1,
+      "Giải trí": 1,
+      "Pháp luật": 0,
+      "Giáo dục": 0,
+      "Đời sống": 0
+    },
+    "missing_labels": [
+      "Thế giới",
+      "Kinh doanh",
+      "Khoa học - Công nghệ",
+      "Bất động sản",
+      "Pháp luật",
+      "Giáo dục",
+      "Đời sống"
+    ],
+    "low_sample_labels": [
+      "Thời sự",
+      "Sức khỏe",
+      "Thể thao",
+      "Giải trí"
+    ],
+    "source_label_mismatch_count": 0
+  },
+  "errors": [],
+  "warnings": [
+    "Missing classes: ['Thế giới', 'Kinh doanh', 'Khoa học - Công nghệ', 'Bất động sản', 'Pháp luật', 'Giáo dục', 'Đời sống']",
+    "Classes with fewer than 20 samples: ['Thời sự', 'Sức khỏe', 'Thể thao', 'Giải trí']"
+  ],
+  "promotion_eligible": false,
+  "notes": [
+    "Quality Gate does not modify the Candidate Dataset.",
+    "WARNING indicates a reviewable data-quality limitation.",
+    "PASS does not automatically authorize model training.",
+    "Champion and original DVC dataset remain unchanged."
+  ]
+}

@@ -1,0 +1,36 @@
+schema: '2.0'
+stages:
+  train_evaluate:
+    cmd: python src/models/train_vnexpress.py
+    deps:
+    - path: configs/models/vnexpress_experiment_config.json
+      hash: md5
+      md5: 5c0638dd0e42943db5f0b0c0f87d0873
+      size: 1074
+    - path: data/experiments/vnexpress_20261227/train_experimental.parquet
+      hash: md5
+      md5: ef7ee4451fb47212ff7a1bba3b82b6f7
+      size: 311593701
+    - path: data/full_scale_clean/test.parquet
+      hash: md5
+      md5: 4b73d5a02f13b29847ac58e23a2ee586
+      size: 67535044
+    - path: data/full_scale_clean/validation.parquet
+      hash: md5
+      md5: 4ca886daa3f3c5bcdfd6b51d9b9253d0
+      size: 67589336
+    - path: src/models/train_vnexpress.py
+      hash: md5
+      md5: 3d7037af7175a4f89a206266d7064f78
+      size: 9118
+    outs:
+    - path: models/vnexpress_experiment
+      hash: md5
+      md5: 9eb2af55c11e5464da41a3c68af95f58.dir
+      size: 32613470
+      nfiles: 2
+    - path: reports/vnexpress_experiment
+      hash: md5
+      md5: 4c07e8c18394b1e9664ed82e6229bf2e.dir
+      size: 7289
+      nfiles: 6

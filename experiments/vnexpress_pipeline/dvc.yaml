@@ -1,0 +1,13 @@
+﻿stages:
+  train_evaluate:
+    cmd: python src/models/train_vnexpress.py
+    wdir: ../..
+    deps:
+      - src/models/train_vnexpress.py
+      - configs/models/vnexpress_experiment_config.json
+      - data/experiments/vnexpress_20261227/train_experimental.parquet
+      - data/full_scale_clean/validation.parquet
+      - data/full_scale_clean/test.parquet
+    outs:
+      - models/vnexpress_experiment
+      - reports/vnexpress_experiment
