@@ -1,7 +1,9 @@
-
-import json
+﻿import argparse
 import hashlib
+import json
+import os
 import re
+import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -15,19 +17,13 @@ import pandas as pd
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
 TRAIN_PATH = ROOT_DIR / "data/full_scale_clean/train.parquet"
-
-CANDIDATE_PATH = (
-    ROOT_DIR
-    / "data/candidates/vnexpress/"
-    / "vnexpress_candidate_20261227_023248.parquet"
-)
-
+CANDIDATE_DIR = ROOT_DIR / "data/candidates/vnexpress"
 LABEL_MAPPING_PATH = ROOT_DIR / "configs/label_mapping.json"
 
-OUTPUT_DIR = ROOT_DIR / "data/experiments/vnexpress"
+OUTPUT_DIR = ROOT_DIR / "data/experiments/vnexpress_20261227"
 
-OUTPUT_NAME = "vnexpress_train_augmented_20261227.parquet"
-REPORT_NAME = "vnexpress_train_augmented_report_20261227.json"
+OUTPUT_PATH = OUTPUT_DIR / "train_experimental.parquet"
+REPORT_PATH = OUTPUT_DIR / "experiment_report.json"
 
 EXPECTED_COLUMNS = ["label", "title", "description", "text"]
 
@@ -41,11 +37,59 @@ def calculate_text_hash(text):
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
+def calculate_file_hash(path):
+    sha256 = hashlib.sha256()
+
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            sha256.update(chunk)
+
+    return sha256.hexdigest()
+
+
+def atomic_write_json(data, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, temp_name = tempfile.mkstemp(
+        dir=destination.parent,
+        suffix=".tmp"
+    )
+    os.close(fd)
+
+    temp_path = Path(temp_name)
+
+    try:
+        with open(temp_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=4)
+
+        os.replace(temp_path, destination)
+
+    finally:
+        if temp_path.exists():
+            temp_path.unlink()
+
+
 def load_label_mapping():
     with open(LABEL_MAPPING_PATH, "r", encoding="utf-8") as f:
         mapping = json.load(f)
 
     return {name: int(label_id) for label_id, name in mapping.items()}
+
+
+def find_latest_candidate():
+    candidates = list(CANDIDATE_DIR.glob("vnexpress_candidate_*.parquet"))
+
+    if not candidates:
+        raise FileNotFoundError(
+            f"No Candidate Parquet found in {CANDIDATE_DIR}"
+        )
+
+    candidates.sort(
+        key=lambda p: (p.stat().st_mtime_ns, p.name),
+        reverse=True
+    )
+
+    return candidates[0]
 
 
 def validate_labels(train_df, candidate_df, label_mapping):
@@ -68,39 +112,79 @@ def validate_labels(train_df, candidate_df, label_mapping):
         )
 
 
+def atomic_write_parquet(df, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, temp_name = tempfile.mkstemp(
+        dir=destination.parent,
+        suffix=".parquet.tmp"
+    )
+    os.close(fd)
+
+    temp_path = Path(temp_name)
+
+    try:
+        df.to_parquet(temp_path, index=False, engine="pyarrow")
+
+        # Verify temporary Parquet before replacing the destination.
+        check_df = pd.read_parquet(temp_path)
+
+        if len(check_df) != len(df):
+            raise RuntimeError("Temporary Parquet row count mismatch.")
+
+        if check_df.columns.tolist() != EXPECTED_COLUMNS:
+            raise RuntimeError("Temporary Parquet schema mismatch.")
+
+        os.replace(temp_path, destination)
+
+    finally:
+        if temp_path.exists():
+            temp_path.unlink()
+
+
 # ============================================================
 # MAIN
 # ============================================================
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Build isolated VnExpress experimental training dataset."
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate and report without writing output files."
+    )
+    args = parser.parse_args()
+
     print("=" * 70)
     print("BUILD VNEXPRESS EXPERIMENTAL TRAIN")
     print("=" * 70)
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    if not TRAIN_PATH.exists():
+        raise FileNotFoundError(TRAIN_PATH)
 
-    output_path = OUTPUT_DIR / OUTPUT_NAME
-    report_path = OUTPUT_DIR / REPORT_NAME
+    if not LABEL_MAPPING_PATH.exists():
+        raise FileNotFoundError(LABEL_MAPPING_PATH)
 
-    # Never overwrite existing experiment files.
-    if output_path.exists() or report_path.exists():
-        raise FileExistsError(
-            "Experimental output already exists. "
-            "Choose a new output filename before running again."
-        )
+    candidate_path = find_latest_candidate()
+
+    print(f"\nOriginal Train: {TRAIN_PATH}")
+    print(f"Candidate: {candidate_path}")
+    print(f"Output: {OUTPUT_PATH}")
 
     # --------------------------------------------------------
     # Load datasets
     # --------------------------------------------------------
 
-    print("\nLoading original Train...")
+    print("\nLoading Original Train...")
     train_df = pd.read_parquet(TRAIN_PATH)
 
-    print("Loading VnExpress Candidate...")
-    candidate_df = pd.read_parquet(CANDIDATE_PATH)
+    print("Loading Candidate...")
+    candidate_df = pd.read_parquet(candidate_path)
 
-    print(f"Original Train: {len(train_df):,}")
-    print(f"Candidate: {len(candidate_df):,}")
+    print(f"Original Train rows: {len(train_df):,}")
+    print(f"Candidate rows: {len(candidate_df):,}")
 
     # --------------------------------------------------------
     # Validate schemas
@@ -116,12 +200,10 @@ def main():
     missing = required_candidate_columns - set(candidate_df.columns)
 
     if missing:
-        raise ValueError(
-            f"Missing Candidate columns: {missing}"
-        )
+        raise ValueError(f"Missing Candidate columns: {missing}")
 
     # --------------------------------------------------------
-    # Map labels
+    # Validate and map labels
     # --------------------------------------------------------
 
     label_mapping = load_label_mapping()
@@ -153,7 +235,7 @@ def main():
     candidate_train["label"] = candidate_train["label"].astype("int64")
 
     # --------------------------------------------------------
-    # Basic quality checks
+    # Quality checks
     # --------------------------------------------------------
 
     if candidate_train[["title", "text"]].isna().any().any():
@@ -162,19 +244,19 @@ def main():
     if candidate_train["text"].astype(str).str.strip().eq("").any():
         raise ValueError("Candidate contains empty text.")
 
-    if candidate_train["label"].nunique() > len(label_mapping):
-        raise ValueError("Unexpected number of Candidate classes.")
+    if candidate_train["title"].astype(str).str.strip().eq("").any():
+        raise ValueError("Candidate contains empty titles.")
+
+    if candidate_train.empty:
+        raise ValueError("Candidate dataset is empty.")
 
     # --------------------------------------------------------
-    # Cross-dataset duplicate safety check
+    # Duplicate checks
     # --------------------------------------------------------
 
-    print("\nChecking exact text duplicates...")
+    print("\nChecking text duplicates...")
 
-    train_hashes = set(
-        train_df["text"].map(calculate_text_hash)
-    )
-
+    train_hashes = set(train_df["text"].map(calculate_text_hash))
     candidate_hashes = candidate_train["text"].map(calculate_text_hash)
 
     if candidate_hashes.duplicated().any():
@@ -184,14 +266,14 @@ def main():
 
     if overlap:
         raise ValueError(
-            f"Found {len(overlap)} duplicate texts against original Train."
+            f"Found {len(overlap)} duplicate texts against Original Train."
         )
 
     print("Internal Candidate duplicates: 0")
-    print("Duplicates against original Train: 0")
+    print("Duplicates against Original Train: 0")
 
     # --------------------------------------------------------
-    # Combine datasets
+    # Build experimental dataset from scratch
     # --------------------------------------------------------
 
     experimental_train = pd.concat(
@@ -212,23 +294,15 @@ def main():
         raise RuntimeError("Experimental Train contains null values.")
 
     # --------------------------------------------------------
-    # Save experiment dataset
-    # --------------------------------------------------------
-
-    experimental_train.to_parquet(
-        output_path,
-        index=False
-    )
-
-    # --------------------------------------------------------
-    # Save report
+    # Build report
     # --------------------------------------------------------
 
     report = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "original_train": str(TRAIN_PATH.relative_to(ROOT_DIR)),
-        "candidate": str(CANDIDATE_PATH.relative_to(ROOT_DIR)),
-        "output": str(output_path.relative_to(ROOT_DIR)),
+        "candidate": str(candidate_path.relative_to(ROOT_DIR)),
+        "candidate_sha256": calculate_file_hash(candidate_path),
+        "output": str(OUTPUT_PATH.relative_to(ROOT_DIR)),
         "original_train_rows": len(train_df),
         "candidate_rows": len(candidate_train),
         "experimental_train_rows": len(experimental_train),
@@ -240,21 +314,37 @@ def main():
             str(int(k)): int(v)
             for k, v in experimental_train["label"].value_counts().sort_index().items()
         },
+        "dry_run": args.dry_run,
     }
 
-    with open(report_path, "w", encoding="utf-8") as f:
-        json.dump(report, f, ensure_ascii=False, indent=4)
+    # --------------------------------------------------------
+    # Dry run or atomic save
+    # --------------------------------------------------------
+
+    if args.dry_run:
+        print("\nDRY RUN: No output files were modified.")
+
+    else:
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+        atomic_write_parquet(experimental_train, OUTPUT_PATH)
+
+        report["output_sha256"] = calculate_file_hash(OUTPUT_PATH)
+
+        atomic_write_json(report, REPORT_PATH)
+
+        print("\nExperimental Train and report saved successfully.")
 
     # --------------------------------------------------------
-    # Final output
+    # Final summary
     # --------------------------------------------------------
 
     print("\n" + "=" * 70)
-    print("EXPERIMENTAL TRAIN CREATED")
+    print("EXPERIMENTAL TRAIN SUMMARY")
     print("=" * 70)
 
     print(f"Original Train: {len(train_df):,}")
-    print(f"New Candidate: {len(candidate_train):,}")
+    print(f"Candidate: {len(candidate_train):,}")
     print(f"Experimental Train: {len(experimental_train):,}")
 
     print("\nLabel distribution:")
@@ -265,13 +355,14 @@ def main():
         .to_string()
     )
 
-    print("\nOutput:")
-    print(output_path)
+    if args.dry_run:
+        print("\nNo files were written.")
+    else:
+        print(f"\nOutput: {OUTPUT_PATH}")
+        print(f"Report: {REPORT_PATH}")
 
-    print("\nReport:")
-    print(report_path)
-
-    print("\nOriginal dataset was not modified.")
+    print("\nOriginal Train was not modified.")
+    print("Validation and Test were not modified.")
     print("Champion and MLflow were not modified.")
 
 

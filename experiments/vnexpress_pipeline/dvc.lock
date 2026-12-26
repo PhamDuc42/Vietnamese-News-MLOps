@@ -9,8 +9,8 @@ stages:
       size: 1074
     - path: data/experiments/vnexpress_20261227/train_experimental.parquet
       hash: md5
-      md5: ef7ee4451fb47212ff7a1bba3b82b6f7
-      size: 311593701
+      md5: 631f5944246761a594089fa2cc43b799
+      size: 311600023
     - path: data/full_scale_clean/test.parquet
       hash: md5
       md5: 4b73d5a02f13b29847ac58e23a2ee586
@@ -21,16 +21,16 @@ stages:
       size: 67589336
     - path: src/models/train_vnexpress.py
       hash: md5
-      md5: 3d7037af7175a4f89a206266d7064f78
-      size: 9118
+      md5: 7dba5ad7442fd0fa30ae4fc27dc8c882
+      size: 9386
     outs:
     - path: models/vnexpress_experiment
       hash: md5
-      md5: 9eb2af55c11e5464da41a3c68af95f58.dir
-      size: 32613470
+      md5: c8727ce97b8c1ba663ed067952ba04d3.dir
+      size: 32614395
       nfiles: 2
     - path: reports/vnexpress_experiment
       hash: md5
-      md5: 4c07e8c18394b1e9664ed82e6229bf2e.dir
-      size: 7289
+      md5: 16e6608f1b2f9bff9221704fc873b449.dir
+      size: 7286
       nfiles: 6

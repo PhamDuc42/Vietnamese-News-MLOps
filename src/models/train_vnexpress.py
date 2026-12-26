@@ -145,6 +145,10 @@ def main():
         dtype=np.float32,
     )
 
+    # Read expected row count from the actual Parquet dataset
+    expected_train_rows = pq.ParquetFile(train_path).metadata.num_rows
+    print("Expected training rows:", f"{expected_train_rows:,}")
+
     # Pass 1: calculate document frequencies
     print("\nPASS 1: Calculating IDF...")
     document_frequency = np.zeros(
@@ -161,13 +165,15 @@ def main():
         total += len(labels)
 
         if total % 50000 < batch_size:
-            print(f"Processed: {total:,}/{942294:,}", flush=True)
+            print(f"Processed: {total:,}/{expected_train_rows:,}", flush=True)
 
         del X, texts, labels
         gc.collect()
 
-    if total != 942294:
-        raise ValueError(f"Expected 942294 train rows, got {total}")
+    if total != expected_train_rows:
+        raise ValueError(
+            f"Expected {expected_train_rows} train rows, got {total}"
+        )
 
     if np.any(class_counts == 0):
         raise ValueError("At least one class is missing from training data")

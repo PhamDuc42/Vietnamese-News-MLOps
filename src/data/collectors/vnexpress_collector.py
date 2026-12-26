@@ -756,6 +756,15 @@ def save_checkpoint(checkpoint):
     temp_file.replace(CHECKPOINT_FILE)
 def collect(args):
     started_at = utc_now()
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    DAILY_DIR = RAW_DIR / "daily"
+    DAILY_DIR.mkdir(parents=True, exist_ok=True)
+
+    DAILY_OUTPUT_FILE = (
+        DAILY_DIR / f"vnexpress_daily_{timestamp}.jsonl"
+    )
+
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     REJECTED_DIR.mkdir(parents=True, exist_ok=True)
     METADATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -884,7 +893,11 @@ def collect(args):
                     record["listing_category"] = category_key
                     record["listing_page"] = page_url
 
+                    # Kho dữ liệu thô tích lũy
                     append_jsonl(OUTPUT_FILE, record)
+
+                    # Dữ liệu riêng của lần thu thập hiện tại
+                    append_jsonl(DAILY_OUTPUT_FILE, record)
 
                     processed_urls.add(url)
                     collected_urls.add(url)
@@ -972,6 +985,7 @@ def collect(args):
         "article_delay_seconds": args.delay,
         "page_delay_seconds": args.page_delay,
         "output_file": str(OUTPUT_FILE),
+        "daily_output_file": str(DAILY_OUTPUT_FILE),
         "rejected_file": str(REJECTED_FILE),
         "checkpoint_file": str(CHECKPOINT_FILE),
         "category_statistics": stats,
